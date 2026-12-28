@@ -16,7 +16,8 @@ class FakeClient(SQLClient):
         self.tables = {}  # table_id -> query_hash
         self.writes = []  # (sql, table_id)
 
-    def fetch(self, sql, max_rows=10_000_000):
+    def _fetch(self, sql, max_rows):
+        self.fetched = (sql, max_rows)
         return pd.DataFrame()
 
     def _save_location(self):
@@ -79,8 +80,36 @@ def test_dotted_name_is_rejected_before_writing(client):
 
 def test_incomplete_provider_cannot_be_instantiated():
     class Incomplete(SQLClient):
-        def fetch(self, sql, max_rows=None):
+        def _fetch(self, sql, max_rows):
             return pd.DataFrame()
 
     with pytest.raises(TypeError, match="_write_table"):
         Incomplete()
+
+
+def test_fetch_renders_file_with_params(client, tmp_path):
+    path = tmp_path / "q.sql"
+    path.write_text("select * from {{ t }} where c in {{ c }}")
+
+    client.fetch(path, max_rows=5, params={"t": client.save(SQL, "t"), "c": ["ES"]})
+
+    assert client.fetched == (
+        'select * from "catalog"."schema"."t" where c in (\'ES\')',
+        5,
+    )
+
+
+def test_reuse_depends_on_parameter_values(client):
+    sql = "select {{ x }} as x"
+    client.save(sql, "t", params={"x": 1})
+    client.save(sql, "t", reuse=True, params={"x": 1})
+    assert len(client.writes) == 1
+
+    client.save(sql, "t", reuse=True, params={"x": 2})
+    assert client.writes[-1] == ("select 2 as x", "catalog.schema.t")
+
+
+def test_bad_parameters_stop_before_writing(client):
+    with pytest.raises(ValueError, match="Missing"):
+        client.save("select {{ x }}", "t", params={})
+    assert client.writes == []

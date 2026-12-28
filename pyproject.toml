@@ -1,6 +1,6 @@
 [project]
 name = "big-data-analytics-toolkit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Helpers for reading from and writing to BigQuery from pandas."
 readme = "README.md"
 authors = [

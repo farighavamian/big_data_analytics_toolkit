@@ -1,5 +1,7 @@
 import os
-from typing import Optional
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Optional
 
 import pandas as pd
 from google.api_core.exceptions import NotFound
@@ -37,12 +39,8 @@ class BQClient(SQLClient):
             dataset = f"{self.client.project}.{dataset}"
         self.dataset = dataset
 
-    def fetch(self, sql: str, max_rows: Optional[int] = 10_000_000) -> pd.DataFrame:
-        """Run `sql` and return the result as a DataFrame.
-
-        Raises ResultTooLargeError before downloading anything if the result has
-        more than `max_rows` rows. Pass `max_rows=None` to disable the check.
-        """
+    def _fetch(self, sql: str, max_rows: Optional[int]) -> pd.DataFrame:
+        # BigQuery knows the row count before anything is downloaded.
         rows = self.client.query(sql).result()
         if max_rows is not None and rows.total_rows > max_rows:
             raise ResultTooLargeError(
@@ -62,6 +60,24 @@ class BQClient(SQLClient):
 
     def _quote(self, table_id: str) -> str:
         return f"`{table_id}`"
+
+    def _literal(self, value: Any) -> str:
+        if isinstance(value, str):
+            escaped = (
+                value.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+            )
+            return f"'{escaped}'"
+        if isinstance(value, Decimal):
+            # NUMERIC holds 29 digits before the decimal point and 9 after it
+            exponent = value.as_tuple().exponent
+            fits = value.adjusted() < 29 and isinstance(exponent, int) and exponent >= -9
+            return f"{'NUMERIC' if fits else 'BIGNUMERIC'} '{value:f}'"
+        if isinstance(value, datetime) and value.tzinfo is None:
+            return f"DATETIME '{value.isoformat(sep=' ')}'"
+        return super()._literal(value)
 
     def _write_table(self, sql: str, table_id: str, query_hash: str) -> None:
         job_config = bigquery.QueryJobConfig(

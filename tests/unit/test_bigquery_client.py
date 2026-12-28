@@ -3,6 +3,7 @@
 import hashlib
 import os
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -10,7 +11,7 @@ import pytest
 from google.api_core.exceptions import NotFound
 
 import big_data_analytics_toolkit
-from big_data_analytics_toolkit import BQClient, ResultTooLargeError, get_client
+from big_data_analytics_toolkit import BQClient, ResultTooLargeError, Table, get_client
 
 DATASET = "proj.ds"
 SQL = "select 1 as x"
@@ -317,3 +318,26 @@ def test_reuse_skips_dry_run_when_query_changed(bq, gcp):
     bq.save(SQL, "my_table", reuse=True)
 
     gcp.query.assert_not_called()
+
+
+# --------------------------------------------------------------------------- literals
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("O'Brien", r"'O\'Brien'"),
+        ("a\\", r"'a\\'"),
+        ("\\' or 1=1 --", r"'\\\' or 1=1 --'"),
+        ("a\r\nb", r"'a\r\nb'"),
+        (Decimal("1.5"), "NUMERIC '1.5'"),
+        (Decimal("0.1234567891"), "BIGNUMERIC '0.1234567891'"),
+        (Decimal(10) ** 29, f"BIGNUMERIC '1{'0' * 29}'"),
+        (datetime(2026, 1, 2, 3, 4), "DATETIME '2026-01-02 03:04:00'"),
+        (BUILT_AT, "TIMESTAMP '2026-01-01 00:00:00+00:00'"),
+        (["ES", 1], "('ES', 1)"),
+        (Table("p.d.t"), "`p.d.t`"),
+    ],
+)
+def test_literals(bq, value, expected):
+    assert bq.render("{{ x }}", {"x": value}) == expected

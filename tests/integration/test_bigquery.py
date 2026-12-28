@@ -8,6 +8,9 @@ Run with:
 Tables are created in that dataset with random names and deleted afterwards.
 """
 
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
 import pytest
 
 from big_data_analytics_toolkit import ResultTooLargeError
@@ -86,3 +89,49 @@ def test_reuse_rebuilds_when_source_changes(bq, table_name, capsys):
 
     assert "changed" in capsys.readouterr().out
     assert bq.fetch(f"select total from {derived}").loc[0, "total"] == 100
+
+
+@pytest.mark.parametrize(
+    "value, sql_type",
+    [
+        ("O'Brien", "STRING"),
+        ("\\' or 1=1 --", "STRING"),
+        ("ends with \\", "STRING"),
+        ("line\r\nbreak\ttab \u2028 \"double\" `back` España 🎉 {{ x }}", "STRING"),
+        (-5, "INT64"),
+        (0.1, "FLOAT64"),
+        (-1e300, "FLOAT64"),
+        (True, "BOOL"),
+        (Decimal("-1.5"), "NUMERIC"),
+        (Decimal("9" * 29), "NUMERIC"),
+        (Decimal("0.1234567891"), "BIGNUMERIC"),
+        (date(2026, 1, 2), "DATE"),
+        (datetime(2026, 1, 2, 3, 4, 5, 6), "DATETIME"),
+        (datetime(2026, 1, 2, 3, 4, 5, 6, tzinfo=timezone.utc), "TIMESTAMP"),
+    ],
+)
+def test_parameter_values_reach_bigquery_unchanged(bq, value, sql_type):
+    sql = bq.render("select {{ x }} as x", {"x": value})
+
+    rows = bq.client.query(sql).result()
+
+    legacy_names = {"INTEGER": "INT64", "FLOAT": "FLOAT64", "BOOLEAN": "BOOL"}
+    field_type = rows.schema[0].field_type
+    assert legacy_names.get(field_type, field_type) == sql_type
+    assert next(iter(rows)).x == value
+
+
+def test_sql_file_with_params(bq, table_name, tmp_path):
+    source = bq.save("select x, d from unnest([1, 2, 3]) as x, unnest([date '2026-01-02']) as d",
+                     table_name("src"))
+    path = tmp_path / "query.sql"
+    path.write_text(
+        "select x from {{ source }} where d >= {{ start }} and x in {{ wanted }}"
+    )
+    params = {"source": source, "start": date(2026, 1, 1), "wanted": [2, 3, 4]}
+
+    assert sorted(bq.fetch(path, params=params)["x"]) == [2, 3]
+
+    saved = bq.save(path, table_name("out"), params=params)
+    total = bq.fetch("select sum(x) as total from {{ t }}", params={"t": saved})
+    assert total.loc[0, "total"] == 5

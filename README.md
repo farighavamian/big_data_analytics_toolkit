@@ -58,6 +58,43 @@ top_df = client.fetch(f"select * from {orders_per_country} order by orders desc 
 - `save` writes to your configured dataset and **replaces any existing table with the same name**. It returns the table's full name, quoted for SQL.
 - `save(..., reuse=True)` skips the query if neither the SQL nor its source tables have changed. Don't use it when the SQL depends on the current time, such as `current_date()`: the SQL text stays the same, so you would get the old result.
 
+## SQL files and parameters
+
+Queries can live in `.sql` files, with `{{ name }}` placeholders for the parts that change:
+
+```sql
+-- queries/avg_price.sql
+select country, avg(order_price) as avg_price
+from {{ orders }}
+where order_date >= {{ start_date }}
+  and country in {{ countries }}
+group by country
+```
+
+Pass the file as a `Path`, and the values as `params`. `fetch` and `save` both accept them:
+
+```python
+from datetime import date
+from pathlib import Path
+
+from big_data_analytics_toolkit import Table
+
+params = {
+    "orders": Table("my_dataset.orders"),  # or a table returned by client.save(...)
+    "start_date": date(2026, 1, 1),
+    "countries": ["ES", "IT"],
+}
+df = client.fetch(Path("queries/avg_price.sql"), params=params)
+```
+
+- Values are escaped and written in the right form for your database: text, numbers, booleans, dates, datetimes, `None` (as `NULL`), and lists for use with `in`. Table names must be wrapped in `Table`.
+- Don't put quotes around a placeholder, or place one inside a quoted text. Write `like concat('%', {{ text }}, '%')`, not `like '%{{ text }}%'`.
+- Missing or unused parameters raise an error before the query runs.
+- `client.render(Path("queries/avg_price.sql"), params)` returns the final SQL without running it.
+- `params` also works with SQL written as a string. Without `params`, a string is sent as it is.
+
+## More
+
 For a full example, see the [Data analysis on big data](https://github.com/farighavamian/big_data_analytics_toolkit/blob/main/examples/data_analysis_on_big_data.ipynb) notebook. To work on the package itself, see [CONTRIBUTING.md](https://github.com/farighavamian/big_data_analytics_toolkit/blob/main/CONTRIBUTING.md).
 
 ## License
