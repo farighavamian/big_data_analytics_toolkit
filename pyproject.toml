@@ -34,8 +34,8 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/fariborzghavamian/big_data_analytics_toolkit"
-Issues = "https://github.com/fariborzghavamian/big_data_analytics_toolkit/issues"
+Repository = "https://github.com/farighavamian/big_data_analytics_toolkit"
+Issues = "https://github.com/farighavamian/big_data_analytics_toolkit/issues"
 
 [build-system]
 requires = ["hatchling"]

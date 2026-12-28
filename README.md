@@ -58,7 +58,7 @@ top_df = client.fetch(f"select * from {orders_per_country} order by orders desc 
 - `save` writes to your configured dataset and **replaces any existing table with the same name**. It returns the table's full name, quoted for SQL.
 - `save(..., reuse=True)` skips the query if neither the SQL nor its source tables have changed. Don't use it when the SQL depends on the current time, such as `current_date()`: the SQL text stays the same, so you would get the old result.
 
-For a full example, see the [Data analysis on big data](https://github.com/fariborzghavamian/big_data_analytics_toolkit/blob/main/examples/data_analysis_on_big_data.ipynb) notebook. To work on the package itself, see [CONTRIBUTING.md](https://github.com/fariborzghavamian/big_data_analytics_toolkit/blob/main/CONTRIBUTING.md).
+For a full example, see the [Data analysis on big data](https://github.com/farighavamian/big_data_analytics_toolkit/blob/main/examples/data_analysis_on_big_data.ipynb) notebook. To work on the package itself, see [CONTRIBUTING.md](https://github.com/farighavamian/big_data_analytics_toolkit/blob/main/CONTRIBUTING.md).
 
 ## License
 
