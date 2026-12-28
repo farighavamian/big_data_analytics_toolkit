@@ -1,0 +1,44 @@
+[project]
+name = "big-data-analytics-toolkit"
+version = "0.1.0"
+description = "Helpers for reading from and writing to BigQuery from pandas."
+readme = "README.md"
+authors = [
+    { name = "Fariborz Ghavamian" }
+]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "pandas>=3.1.2,<4",
+    "google-cloud-bigquery>=3.47.2,<4",
+    "google-cloud-bigquery-storage>=2.44.0,<3",
+    "db-dtypes>=1.9.0,<2",
+    "python-dotenv>=1.2.4,<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/big_data_analytics_toolkit"]
+
+[tool.hatch.build.targets.sdist]
+# Explicit list, so local files such as .env can never end up in a release.
+only-include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: talks to real BigQuery; set ANALYTICS_TOOLKIT_IT_PROJECT and ANALYTICS_TOOLKIT_IT_DATASET to run",
+]
