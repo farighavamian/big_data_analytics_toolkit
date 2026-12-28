@@ -38,11 +38,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "db-dtypes", specifier = ">=1.9.0,<2" },
-    { name = "google-cloud-bigquery", specifier = ">=3.47.2,<4" },
-    { name = "google-cloud-bigquery-storage", specifier = ">=2.44.0,<3" },
-    { name = "pandas", specifier = ">=3.1.2,<4" },
-    { name = "python-dotenv", specifier = ">=1.2.4,<2" },
+    { name = "db-dtypes", specifier = ">=1.2,<2" },
+    { name = "google-cloud-bigquery", specifier = ">=3.20,<4" },
+    { name = "google-cloud-bigquery-storage", specifier = ">=2.24,<3" },
+    { name = "pandas", specifier = ">=2.2,<4" },
+    { name = "python-dotenv", specifier = ">=1.0,<2" },
 ]
 
 [package.metadata.requires-dev]

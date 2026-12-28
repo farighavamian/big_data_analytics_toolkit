@@ -45,7 +45,9 @@ class SQLClient(ABC):
         """
 
     def save(self, sql: str, name: str, reuse: bool = False) -> str:
-        """Run `sql` and write the result to table `name`, replacing it.
+        """Run `sql` and write the result to table `name`.
+
+        Replaces any existing table with that name, whoever created it.
 
         Returns the table's full name, quoted and ready to drop into SQL:
             joined = client.save("select ...", "user_orders")
@@ -53,6 +55,8 @@ class SQLClient(ABC):
 
         With `reuse=True` the query is skipped if the existing table was built
         from the same SQL and none of the tables it reads from have changed since.
+        Don't use it for SQL that depends on the current time, such as
+        `current_date()`: the text stays the same, so you would get old results.
         """
         location = self._save_location()
         if "." in name:
