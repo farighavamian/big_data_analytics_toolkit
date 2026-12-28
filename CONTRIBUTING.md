@@ -27,3 +27,10 @@ BigQuery is the only supported provider today. To add one, create a module for i
 Then set `env_vars` on the class to the variables that show the provider is configured, and register the class in `factory.py` so `get_client` can find it.
 
 `save`, including `reuse=True`, then works without further code. `BQClient` in `bigquery.py` is a complete example.
+
+## Releasing
+
+1. Run the integration tests.
+2. Set the new version with `uv version <version>`, then commit and push to `main`. A version can only be uploaded once, even if it is deleted later.
+3. Optional trial: on GitHub, run the **Publish** workflow by hand (**Actions → Publish → Run workflow**). It uploads to TestPyPI.
+4. Publish a GitHub release with the tag `v<version>`, such as `v0.1.0`. The **Publish** workflow then uploads it to PyPI.
