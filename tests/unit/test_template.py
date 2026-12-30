@@ -112,9 +112,15 @@ def test_missing_parameters_are_all_named(render):
         render("{{ a }} {{ b }} {{ c }}", {"b": 1})
 
 
-def test_unused_parameters_are_named(render):
-    with pytest.raises(ValueError, match="not used in the query: contry"):
-        render("{{ country }}", {"country": 1, "contry": 2})
+def test_unused_parameters_are_ignored(render):
+    params = {"x": 1, "other": 2, "unsupported": object()}
+    assert render("select {{ x }}", params) == "select 1"
+    assert render("select 1", params) == "select 1"
+
+
+def test_misspelled_parameter_is_reported_as_missing(render):
+    with pytest.raises(ValueError, match="Missing query parameters: country"):
+        render("{{ country }}", {"contry": 1})
 
 
 @pytest.mark.parametrize("sql", ["'{{ x }}'", '"{{ x }}"', "`{{ x }}`", "'%{{ x }}'"])

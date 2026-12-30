@@ -66,8 +66,8 @@ class SQLClient(ABC):
         literals, a list or tuple as `(a, b)` for use with `in`, and a `Table` as
         a quoted table name. Don't put quotes around placeholders.
 
-        Raises ValueError if parameters are missing or unused. A string without
-        `params` is returned as it is.
+        Raises ValueError if parameters are missing. Parameters the query doesn't
+        use are ignored. A string without `params` is returned as it is.
         """
         return template.render(sql, params, self._to_sql)
 

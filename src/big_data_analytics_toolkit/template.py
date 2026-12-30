@@ -53,8 +53,6 @@ def render(
     names = set(_PLACEHOLDER.findall(text))
     if missing := sorted(names - params.keys()):
         raise ValueError(f"Missing query parameters: {', '.join(missing)}.")
-    if unused := sorted(str(name) for name in params.keys() - names):
-        raise ValueError(f"Parameters not used in the query: {', '.join(unused)}.")
 
     def replace(match: re.Match[str]) -> str:
         name = match[1]

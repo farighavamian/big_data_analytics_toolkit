@@ -89,7 +89,7 @@ df = client.fetch(Path("queries/avg_price.sql"), params=params)
 
 - Values are escaped and written in the right form for your database: text, numbers, booleans, dates, datetimes, `None` (as `NULL`), and lists for use with `in`. Table names must be wrapped in `Table`.
 - Don't put quotes around a placeholder, or place one inside a quoted text. Write `like concat('%', {{ text }}, '%')`, not `like '%{{ text }}%'`.
-- Missing or unused parameters raise an error before the query runs.
+- Missing parameters raise an error before the query runs. Parameters the query doesn't use are ignored, so several files can share one `params`.
 - `client.render(Path("queries/avg_price.sql"), params)` returns the final SQL without running it.
 - `params` also works with SQL written as a string. Without `params`, a string is sent as it is.
 
